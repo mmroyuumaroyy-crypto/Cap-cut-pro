@@ -1,0 +1,35 @@
+name: Build ProTweak.dylib
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile arm64 + arm64e dylib
+        run: |
+          SDK=$(xcrun --sdk iphoneos --show-sdk-path)
+          xcrun --sdk iphoneos clang \
+            -arch arm64 -arch arm64e \
+            -miphoneos-version-min=15.0 \
+            -isysroot "$SDK" \
+            -dynamiclib \
+            -framework Foundation \
+            -framework UIKit \
+            -framework StoreKit \
+            -lobjc \
+            -o ProTweak.dylib CapCutPro.m
+          codesign --force --sign - ProTweak.dylib || true
+          file ProTweak.dylib
+          ls -la ProTweak.dylib
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ProTweak-dylib
+          path: ProTweak.dylib
